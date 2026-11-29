@@ -330,7 +330,9 @@ test.describe("§5 design floors (v2 constitution)", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto(BASE, { waitUntil: "networkidle" });
     for (const v of ["museums", "gyms", "retail"] as const) {
-      await page.getByTestId(`hero-tab-${v}`).click();
+      const tab = page.getByTestId(`hero-tab-${v}`);
+      if ((await tab.count()) === 0) continue; // hidden from the live site
+      await tab.click();
       // Long enough for a card that starts a requestAnimationFrame loop on
       // becoming active to have drawn its first frames.
       await page.waitForTimeout(2500);

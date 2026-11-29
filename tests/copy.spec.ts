@@ -36,7 +36,11 @@ for (const vertical of ["museums", "gyms", "retail"] as const) {
     test.beforeEach(async ({ page }) => {
       await page.goto(BASE, { waitUntil: "networkidle" });
       if (vertical !== "museums") {
-        await page.getByTestId(`hero-tab-${vertical}`).click();
+        const tab = page.getByTestId(`hero-tab-${vertical}`);
+        // A vertical hidden from the switcher (HIDDEN_VERTICALS) has no tab and
+        // nothing a visitor can see, so there is no copy of it to check.
+        test.skip((await tab.count()) === 0, `${vertical} is hidden from the live site`);
+        await tab.click();
       }
       await page.waitForTimeout(700); // the cross-fade holds both panels briefly
     });

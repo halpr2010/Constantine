@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { prefersReducedMotion, stillQuery } from "@/lib/motion";
 
 /**
@@ -22,6 +22,13 @@ import { prefersReducedMotion, stillQuery } from "@/lib/motion";
  * it. The effect also listens for the preference changing, because the
  * capture harness and tests/gimmicks.spec.ts both flip it after mount.
  *
+ * FILM MODE (28 Nov 2026). `film` is for a narrated demo rather than ambient
+ * footage: nothing autoplays, the poster holds until the visitor presses play,
+ * and it then plays once WITH sound and native controls. That is the opposite
+ * of the ambient contract above on purpose, because a voiceover muted on a
+ * loop says nothing, and a clip that starts talking on scroll is worse. The box,
+ * the ratio and the floor are unchanged, so the §4d swap guarantee still holds.
+ *
  * FLOOR (§4d rule 5, and tests/media.spec.ts): the slot is tagged
  * data-testid="media-slot" and publishes its declared ratio as data-aspect, so
  * the floor can assert that poster and video share dimensions without knowing
@@ -34,6 +41,7 @@ export default function MediaSlot({
   aspect = "16 / 9",
   aspectSm,
   label,
+  film = false,
   register,
   className,
   children,
@@ -52,6 +60,9 @@ export default function MediaSlot({
   aspectSm?: string;
   /** What the footage shows, for anyone who cannot see it. */
   label: string;
+  /** Narrated film: poster until pressed, then plays once with sound and
+      controls. See FILM MODE above. */
+  film?: boolean;
   /** The register the frame is a stage IN. A slot is drawn in the ★
       on-stage-only instrument scale, and since sections declare the PAGE
       ground rather than carrying a register of their own, a slot that does not
@@ -62,10 +73,14 @@ export default function MediaSlot({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLVideoElement | null>(null);
+  // Film mode only: false until the visitor presses play on this clip. A
+  // caller swapping clips in one box keys the slot on `src`, so a new clip
+  // remounts and starts again from its poster.
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
-    if (!v) return;
+    if (!v || film) return;
 
     const apply = () => {
       if (prefersReducedMotion()) {
@@ -81,7 +96,15 @@ export default function MediaSlot({
     const q = stillQuery();
     q?.addEventListener("change", apply);
     return () => q?.removeEventListener("change", apply);
-  }, [src]);
+  }, [src, film]);
+
+  const start = () => {
+    const v = ref.current;
+    if (!v) return;
+    setStarted(true);
+    const p = v.play();
+    if (p && typeof p.catch === "function") p.catch(() => {});
+  };
 
   return (
     <div
@@ -98,7 +121,39 @@ export default function MediaSlot({
       }
       className={`media-slot relative w-full overflow-hidden ${className ?? ""}`}
     >
-      {src ? (
+      {src && film ? (
+        <>
+          <video
+            ref={ref}
+            src={src}
+            poster={poster}
+            controls={started}
+            playsInline
+            preload="none"
+            aria-label={label}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          {!started && (
+            <button
+              type="button"
+              onClick={start}
+              aria-label={`Play with sound: ${label}`}
+              className="group absolute inset-0 flex items-end justify-start p-4 md:p-6"
+            >
+              <span className="flex items-center gap-3 rounded-full bg-action py-3 pl-4 pr-5 text-sm font-semibold text-on-action shadow-lg transition-colors group-hover:bg-action-hover motion-reduce:transition-none">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 fill-current"
+                >
+                  <path d="M7 4.5v15l12.5-7.5z" />
+                </svg>
+                Play with sound
+              </span>
+            </button>
+          )}
+        </>
+      ) : src ? (
         <video
           ref={ref}
           src={src}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ENTRY_DRIFT_MS,
+  LIVE_VERTICALS,
   useVertical,
   type Vertical,
 } from "@/components/VerticalContext";
@@ -18,11 +19,13 @@ import {
  * clubs" also widens who self-identifies, which matters on the one screen where
  * a visitor decides the site is not for them.
  */
-const CHOICES: [Vertical, string][] = [
+const ALL_CHOICES: [Vertical, string][] = [
   ["museums", "Museums & galleries"],
   ["gyms", "Gyms & health clubs"],
   ["retail", "Retail & flagship stores"],
 ];
+/** Only the live verticals are offered (HIDDEN_VERTICALS, 28 Nov 2026). */
+const CHOICES = ALL_CHOICES.filter(([id]) => LIVE_VERTICALS.includes(id));
 
 /**
  * How much smaller the track gets once it has drifted into the header. Frame 4
@@ -44,7 +47,9 @@ const CHOICES: [Vertical, string][] = [
  * control has always used (13px x 0.8), so this is the type size the header
  * already ships rather than a new low.
  */
-const dockScale = () => (window.innerWidth >= 768 ? 0.56 : 0.8);
+// With retail hidden the track is back to two labels, so the original 0.68 fits.
+const dockScale = () =>
+  window.innerWidth >= 768 ? (CHOICES.length > 2 ? 0.56 : 0.68) : 0.8;
 /**
  * The drift is a STRAIGHT DIAGONAL to the corner.
  *
