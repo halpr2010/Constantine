@@ -19,6 +19,19 @@ export type Vertical = "museums" | "gyms" | "retail";
 export const VERTICALS: readonly Vertical[] = ["museums", "gyms", "retail"] as const;
 
 /**
+ * FOUNDER DECISION, 28 Nov 2026: retail is hidden from the live site for now.
+ * Every retail panel, card and line of copy stays in the code; it is only kept
+ * out of the switcher, so no visitor can reach it. To bring it back, empty this
+ * list. Nothing else needs to change.
+ */
+export const HIDDEN_VERTICALS: readonly Vertical[] = ["retail"];
+
+/** The verticals a visitor can actually choose, in switcher order. */
+export const LIVE_VERTICALS: readonly Vertical[] = VERTICALS.filter(
+  (v) => !HIDDEN_VERTICALS.includes(v),
+);
+
+/**
  * FOUNDER DECISION, 09 Sep 2026: the entry question is asked on EVERY load.
  * The choice used to be remembered, which was my call and not a brief - §4's
  * "remember the choice locally so returning visitors are not re-gated" was a

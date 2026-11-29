@@ -3,6 +3,7 @@
 import CaptureOverlay from "@/components/CaptureOverlay";
 import MediaSlot from "@/components/MediaSlot";
 import Reveal from "@/components/Reveal";
+import ScaleFilms from "@/components/ScaleFilms";
 import { useVertical, type Vertical } from "@/components/VerticalContext";
 
 /**
@@ -144,6 +145,10 @@ const RAIL: { k: string; v: string }[] = [
 export default function HeroStat() {
   const { vertical } = useVertical();
   const c = CONTENT[vertical];
+
+  // 28 Nov 2026: the gym vertical has its films, so the held frame becomes
+  // them (ScaleFilms). Museums and retail keep the pending slot below.
+  if (vertical === "gyms") return <ScaleFilms />;
 
   return (
     <section
